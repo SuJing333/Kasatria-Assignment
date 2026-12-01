@@ -6,13 +6,7 @@ import { CONFIG } from './config.js';
 const SESSION_KEY = 'kasatria_session';
 const SHEETS_SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
 
-// ===========================================================================
-// 1. Google Sign-In (OAuth 2.0 token flow via Google Identity Services)
-//    The access token proves who the user is AND lets us read the Sheet
-//    on their behalf, so the Sheet can stay private.
-// ===========================================================================
-
-let session = null; // { token, expiresAt, user }
+let session = null;
 
 function waitForGoogle() {
   return new Promise((resolve) => {
@@ -24,9 +18,9 @@ function waitForGoogle() {
 function loadSession() {
   try {
     const s = JSON.parse(sessionStorage.getItem(SESSION_KEY));
-    // Treat tokens that expire within a minute as already expired.
+    // Treat tokens expiring within a minute as already expired.
     if (s && s.token && s.expiresAt - 60_000 > Date.now()) return s;
-  } catch { /* ignore */ }
+  } catch {}
   sessionStorage.removeItem(SESSION_KEY);
   return null;
 }
@@ -74,7 +68,6 @@ async function initAuth() {
     scope: CONFIG.SCOPES,
     callback: onToken,
     error_callback: (err) => {
-      // e.g. the user closed the popup
       if (err.type !== 'popup_closed') showLoginError('Sign-in failed: ' + (err.message || err.type));
     },
   });
@@ -87,16 +80,13 @@ async function initAuth() {
 }
 
 function signOut() {
-  if (session?.token && window.google?.accounts?.oauth2) {
-    google.accounts.oauth2.revoke(session.token, () => {});
-  }
   sessionStorage.removeItem(SESSION_KEY);
-  location.reload();
+  if (session?.token && window.google?.accounts?.oauth2) {
+    google.accounts.oauth2.revoke(session.token, () => location.reload());
+  } else {
+    location.reload();
+  }
 }
-
-// ===========================================================================
-// 2. Google Sheets data (read with the user's access token)
-// ===========================================================================
 
 async function fetchSheetRows() {
   const url =
@@ -104,7 +94,6 @@ async function fetchSheetRows() {
     `/values/${encodeURIComponent(CONFIG.RANGE)}`;
   const res = await fetch(url, { headers: { Authorization: `Bearer ${session.token}` } });
   if (res.status === 401) {
-    // Token expired or revoked → back to the login screen.
     sessionStorage.removeItem(SESSION_KEY);
     location.reload();
     throw new Error('Session expired');
@@ -151,10 +140,6 @@ function worthClass(worth) {
   if (worth > 100000) return 'mid';
   return 'low';
 }
-
-// ===========================================================================
-// 3. Three.js CSS3D scene (based on threejs.org css3d_periodictable)
-// ===========================================================================
 
 let camera, scene, renderer, controls;
 const objects = [];
@@ -207,7 +192,6 @@ function buildLayouts(count) {
     t.position.y = -(row - 4.5) * 180;
     targets.table.push(t);
 
-    // --- SPHERE ---
     const phi = Math.acos(-1 + (2 * i) / count);
     const theta = Math.sqrt(count * Math.PI) * phi;
     const s = new THREE.Object3D();
@@ -233,7 +217,7 @@ function buildLayouts(count) {
     const g = new THREE.Object3D();
     g.position.x = (i % 5) * 400 - 800;
     g.position.y = -(Math.floor(i / 5) % 4) * 400 + 600;
-    g.position.z = Math.floor(i / 20) * 1000 - 4500;
+    g.position.z = (Math.floor(i / 20) - 4.5) * 400;
     targets.grid.push(g);
   }
 }
@@ -274,7 +258,6 @@ function initScene(people) {
   animate();
 }
 
-// Small built-in tween (same feel as the demo's TWEEN Exponential.InOut).
 const easeInOutExpo = (t) =>
   t === 0 ? 0 : t === 1 ? 1 : t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2;
 
@@ -314,10 +297,6 @@ function animate(now = performance.now()) {
   controls.update();
   renderer.render(scene, camera);
 }
-
-// ===========================================================================
-// 4. App start
-// ===========================================================================
 
 let started = false;
 

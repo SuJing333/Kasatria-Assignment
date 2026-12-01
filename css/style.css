@@ -8,7 +8,6 @@ html, body {
 
 [hidden] { display: none !important; }
 
-/* ---------- Login (Image A) ---------- */
 #login-view {
   min-height: 100vh;
   display: flex;
@@ -51,7 +50,6 @@ html, body {
 }
 .error { color: #c0392b !important; margin-top: 16px !important; }
 
-/* ---------- App ---------- */
 #app-view {
   position: fixed;
   inset: 0;
@@ -103,7 +101,6 @@ button:active { color: #000; background-color: rgba(0,255,255,0.75); }
   background: linear-gradient(to right, #EF3022, #F7941D, #FDCA35, #3A9F48);
 }
 
-/* ---------- Tiles (Image B) ---------- */
 .element {
   width: 120px;
   height: 160px;
